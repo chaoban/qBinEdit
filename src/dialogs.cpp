@@ -132,18 +132,20 @@ GotoDialog::GotoDialog(quint64 baseAddress, qint64 size, qint64 current, QWidget
     m_edit->setPlaceholderText(tr("e.g. 1F00, 0x08001000, +100, -20"));
     m_hex = new QRadioButton(tr("Hexadecimal"), this);
     m_dec = new QRadioButton(tr("Decimal"), this);
-    m_hex->setChecked(true);
     m_asOffset = new QRadioButton(tr("File offset"), this);
     m_asAddress = new QRadioButton(tr("Address (base 0x%1)").arg(QString::number(baseAddress, 16).toUpper()), this);
-    (baseAddress ? m_asAddress : m_asOffset)->setChecked(true);
     m_hint = new QLabel(this);
 
+    // Group first, then check: before grouping, all four radio buttons share one parent and
+    // are auto-exclusive, so checking Offset/Address used to uncheck Hexadecimal.
     auto *g1 = new QButtonGroup(this);
     g1->addButton(m_hex);
     g1->addButton(m_dec);
     auto *g2 = new QButtonGroup(this);
     g2->addButton(m_asOffset);
     g2->addButton(m_asAddress);
+    m_hex->setChecked(true);
+    (baseAddress ? m_asAddress : m_asOffset)->setChecked(true);
 
     auto *row1 = new QHBoxLayout;
     row1->addWidget(m_hex);

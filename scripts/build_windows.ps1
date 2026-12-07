@@ -28,8 +28,15 @@ cmake -S $src -B $BuildDir -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_P
 if ($LASTEXITCODE) { throw "CMake configure failed" }
 cmake --build $BuildDir --config Release
 if ($LASTEXITCODE) { throw "Build failed" }
-& (Join-Path $BuildDir "qbe_tests.exe")
-if ($LASTEXITCODE) { throw "Unit tests failed" }
+# All module regression tests (docs/MODULES.md): core, document/hexview and GUI modules.
+$env:PATH = "$(Join-Path $QtDir 'bin');$env:PATH"
+$env:QT_QPA_PLATFORM = "offscreen"
+Push-Location $BuildDir
+ctest --output-on-failure -C Release
+$testExit = $LASTEXITCODE
+Pop-Location
+Remove-Item Env:QT_QPA_PLATFORM
+if ($testExit) { throw "Module tests failed (see docs/MODULES.md for what each test covers)" }
 
 $version = (Select-String -Path (Join-Path $src "CMakeLists.txt") -Pattern 'VERSION\s+(\d+\.\d+\.\d+)').Matches[0].Groups[1].Value
 $app = Join-Path $DistDir "qBinEdit"

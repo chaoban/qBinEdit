@@ -15,7 +15,7 @@
 ## A. 可攜版（ZIP）
 
 ### 安裝 / 執行
-1. 將 `dist\qBinEdit-1.0.1-win64-portable.zip` 解壓縮到任意位置（例如 `D:\Tools\qBinEdit`，或隨身碟）。
+1. 將 `dist\qBinEdit-1.0.2-win64-portable.zip` 解壓縮到任意位置（例如 `D:\Tools\qBinEdit`，或隨身碟）。
 2. 執行 `qBinEdit.exe`。
 3. 若出現 SmartScreen「Windows 已保護您的電腦」：點「其他資訊」→「仍要執行」（未做程式碼簽章時的正常現象）。
    - 從網路或 OneDrive 下載的 ZIP 可先在檔案內容勾「解除封鎖」再解壓縮，可避免每個 DLL 都被標記。
@@ -43,7 +43,7 @@ Remove-Item "HKCU:\Software\qBinEdit" -Recurse -Force -ErrorAction SilentlyConti
    cd <repo>\packaging\msix
    powershell -ExecutionPolicy Bypass -File .\build_msix.ps1 -AppDir ..\..\dist\qBinEdit
    ```
-   輸出：`dist\qBinEdit_1.0.1.0_x64.msix` 與 `dist\msix-layout\`（展開後的套件內容）。
+   輸出：`dist\qBinEdit_1.0.2.0_x64.msix` 與 `dist\msix-layout\`（展開後的套件內容）。
 
 ---
 
@@ -77,7 +77,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
 2. 以**系統管理員身分**開啟 PowerShell，安裝（會把測試憑證加入「本機電腦\受信任的人」）：
    ```powershell
    cd <repo>\packaging\msix
-   powershell -ExecutionPolicy Bypass -File .\install_test.ps1 -Msix ..\..\dist\qBinEdit_1.0.1.0_x64.msix -Cert ..\..\dist\qBinEdit_TestCert.cer
+   powershell -ExecutionPolicy Bypass -File .\install_test.ps1 -Msix ..\..\dist\qBinEdit_1.0.2.0_x64.msix -Cert ..\..\dist\qBinEdit_TestCert.cer
    ```
    也可以直接在檔案總管雙擊 `.msix`，用「應用程式安裝程式」安裝（憑證須先信任）。
 
@@ -102,7 +102,7 @@ Get-ChildItem Cert:\LocalMachine\TrustedPeople | ? Subject -like "*SAISAIDev*"  
 以系統管理員身分：
 ```powershell
 cd <repo>\packaging\msix
-powershell -ExecutionPolicy Bypass -File .\run_wack.ps1 -Msix ..\..\dist\qBinEdit_1.0.1.0_x64.msix
+powershell -ExecutionPolicy Bypass -File .\run_wack.ps1 -Msix ..\..\dist\qBinEdit_1.0.2.0_x64.msix
 ```
 報告：`dist\wack-report.xml`，`OVERALL_RESULT="PASS"` 即可送審。
 
@@ -130,10 +130,29 @@ powershell -ExecutionPolicy Bypass -File .\run_wack.ps1 -Msix ..\..\dist\qBinEdi
 | 14 | （1.0.1）開啟 `demo_fw.bin` 後，在「開啟」對話框輸入 `DEMO_FW.BIN` 再開一次 | 切到原本的分頁，不會開第二個 |
 | 15 | （1.0.1）把某個最近開啟的檔案改名，再從「最近開啟的檔案」點它 | 詢問是否從清單移除，選「是」後清單更新 |
 | 16 | （1.0.1）在大檔 Ctrl+A，編輯 → 複製為 → 二進位文字 | 超過 32 MiB 時提示上限；32 MiB 以內約 1 秒內完成 |
+| 17 | （1.0.2）開啟 `demo_fw.hex`，按 Ctrl+G | 「十六進位」與「位址」已選取；輸入 `08000804` 跳到偏移 0x804 |
+| 18 | （1.0.2）開啟 `demo_fw.bin`，按 Ctrl+G，輸入 `1F00` | 「十六進位」已選取；提示「Offset 0x1F00」，按確定跳到 0x1F00 |
 
 ---
 
-## F. 常見錯誤
+## F. 自動模組測試（每次修改都要跑）
+
+模組定義與每個模組的檢查項目見 `docs/MODULES.md`。
+
+```powershell
+# 1) 看這次修改影響哪些模組、要做哪些手動檢查（E 節的編號）
+python scripts\affected_modules.py
+# 2) 建置並跑全部自動測試（約 3 秒）；scripts\build_windows.ps1 也會自動跑
+cd build-win
+$env:QT_QPA_PLATFORM = "offscreen"
+ctest --output-on-failure -C Release
+```
+
+只想查單一模組：`ctest -R ui_compare`、`ctest -L core`，或直接執行 `qbe_ui_tests compare inspector`。
+
+---
+
+## G. 常見錯誤
 
 | 訊息 | 原因 / 解法 |
 |---|---|

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.19)
 
 project(qBinEdit
-    VERSION 1.0.1
+    VERSION 1.0.2
     DESCRIPTION "Firmware binary viewer / editor"
     LANGUAGES CXX)
 
@@ -59,6 +59,8 @@ endif()
 install(TARGETS qBinEdit RUNTIME DESTINATION .)
 
 # ---- tests -------------------------------------------------------------------
+# One ctest entry per module (see docs/MODULES.md), so a change can be checked module by
+# module:  ctest -L core   |   ctest -R formats   |   ctest (everything)
 if(QBE_BUILD_TESTS)
     add_executable(qbe_tests tests/test_core.cpp)
     target_link_libraries(qbe_tests PRIVATE qbe_core)
@@ -66,10 +68,28 @@ if(QBE_BUILD_TESTS)
         src/document.cpp src/document.h src/hexview.cpp src/hexview.h src/dialogs.cpp src/dialogs.h)
     target_include_directories(qbe_view_tests PRIVATE src)
     target_link_libraries(qbe_view_tests PRIVATE qbe_core Qt6::Widgets)
+
+    # GUI modules: every application source except main.cpp
+    set(QBE_UI_TEST_SOURCES ${APP_SOURCES})
+    list(FILTER QBE_UI_TEST_SOURCES EXCLUDE REGEX "\\.rc$")
+    add_executable(qbe_ui_tests tests/test_ui.cpp ${QBE_UI_TEST_SOURCES})
+    target_include_directories(qbe_ui_tests PRIVATE src ${CMAKE_CURRENT_SOURCE_DIR}/resources)
+    target_compile_definitions(qbe_ui_tests PRIVATE QBE_VERSION="${PROJECT_VERSION}"
+        QBE_SAMPLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/samples")
+    target_link_libraries(qbe_ui_tests PRIVATE qbe_core Qt6::Core Qt6::Gui Qt6::Widgets)
+
     enable_testing()
-    add_test(NAME core COMMAND qbe_tests)
-    add_test(NAME view COMMAND qbe_view_tests)
-    set_tests_properties(view PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    foreach(m checksums search formats)
+        add_test(NAME ${m} COMMAND qbe_tests ${m})
+        set_tests_properties(${m} PROPERTIES LABELS "core;${m}")
+    endforeach()
+    add_test(NAME document_hexview COMMAND qbe_view_tests)
+    set_tests_properties(document_hexview PROPERTIES LABELS "document;hexview;textutil"
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    foreach(m textutil dialogs find inspector checksumdlg compare settings mainwindow)
+        add_test(NAME ui_${m} COMMAND qbe_ui_tests ${m})
+        set_tests_properties(ui_${m} PROPERTIES LABELS "ui;${m}" ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    endforeach()
 endif()
 
 # ---- screenshot generator (developer tool, not shipped) -----------------------

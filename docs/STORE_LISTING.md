@@ -46,16 +46,23 @@
 
 ## 4. Packages（套件）
 
-- 上傳 `dist/qBinEdit_1.0.1.0_x64.msix`（由 `build_msix.ps1` 產生、**不需簽章**，商店會重新簽章）。
+- 上傳 `dist/qBinEdit_1.0.2.0_x64.msix`（由 `build_msix.ps1` 產生、**不需簽章**，商店會重新簽章）。
 - Device family：勾 **Windows 10/11 Desktop**。
 - 之後每次更新：`identity.json` 的 `Version` 往上加（第 4 碼固定為 0，例如 `1.0.1.0`）。
 
-### 送出版本更新（1.0.1 起每次更新）
-1. `identity.json` 的 `Version` 已是 `1.0.1.0`；在 Windows 上重新產生套件：`build_msix.ps1 -AppDir ..\..\dist\qBinEdit` → `dist\qBinEdit_1.0.1.0_x64.msix`。
-2. Partner Center → qBinEdit → 「Product release」區塊右側的 **Start update**（建立新的提交，會以上一版的內容為起點）。
-3. **Packages**：上傳新的 `.msix`。舊的 1.0.0.0 套件可保留或移除；客戶會取得版本號最高的套件。
-4. **Store listings**：中文（台灣）與 English (United States) 各自把「What's new in this version」換成下面第 5、6 節的 1.0.1 文字；其他欄位不用改。
-5. **Submit for certification**，狀態會顯示為 In certification。
+### 送出版本更新（目前：1.0.2）
+1. `identity.json` 的 `Version` 已是 `1.0.2.0`；在 Windows 上重新產生套件：
+   ```powershell
+   cd <repo>\packaging\msix
+   powershell -ExecutionPolicy Bypass -File .\build_msix.ps1 -AppDir ..\..\dist\qBinEdit
+   powershell -ExecutionPolicy Bypass -File .\run_wack.ps1 -Msix ..\..\dist\qBinEdit_1.0.2.0_x64.msix   # 系統管理員
+   ```
+   輸出 `dist\qBinEdit_1.0.2.0_x64.msix`；WACK 報告 `OVERALL_RESULT="PASS"` 再送審。
+2. Partner Center → qBinEdit → 「Product release」區塊右側的 **Start update**（建立新的提交，會以上一版的內容為起點）。若上一個提交（1.0.1）還在審核中，要等它完成，或先取消再送。
+3. **Packages**：上傳 `qBinEdit_1.0.2.0_x64.msix`，移除舊的套件（1.0.1.0 / 1.0.0.0）；客戶一律取得版本號最高的套件。
+4. **Store listings**：中文（台灣）與 English (United States) 各自把「What's new in this version」換成下面第 5、6 節的 1.0.2 文字；Description、截圖、功能清單等其他欄位不用改。
+5. **Submission options → Notes for certification**：可沿用第 7 節原文，或在最前面加一句第 7 節的 1.0.2 補充。
+6. **Submit for certification**，狀態會顯示為 In certification。
 
 ## 5. Store listings — 繁體中文（中文 (台灣) / zh-TW）
 
@@ -86,6 +93,17 @@ qBinEdit 完全在本機運作，不需帳號、不連網、不蒐集任何資�
 ```
 
 ### What's new in this version（上限 1,500 字元；第一次上架可留空）
+
+**1.0.2（本次送審，貼這段）**
+```
+1.0.2 修正更新
+• 修正「跳至位址」（Ctrl+G）開啟時沒有預設選取「十六進位」的問題：輸入 1F00、08000804 這類十六進位位址時，不會再被判定為無效或跳到錯誤的位置
+• 加強內部自動測試，降低日後更新影響其他功能的風險
+
+同時包含 1.0.1 的改善：全部取代一次完成並可一次復原；大檔搜尋與檢查碼計算更快，計算時視窗不會沒有回應；插入或刪除位元組後保留修改標示。
+```
+
+**1.0.1（歷史紀錄）**
 ```
 1.0.1 效能與穩定性更新
 • 全部取代一次完成、只需一次復原；大量取代從數十秒縮短到瞬間完成
@@ -209,6 +227,17 @@ qBinEdit works entirely offline. No account, no network access, no data collecti
 ```
 
 ### What's new in this version
+
+**1.0.2 (this submission — paste this)**
+```
+1.0.2 bug-fix update
+• Fixed Go To (Ctrl+G) opening without Hexadecimal selected: hex addresses such as 1F00 or 08000804 are no longer rejected or sent to the wrong offset
+• Expanded automated testing to keep future updates from breaking existing features
+
+Also includes the 1.0.1 improvements: Replace All runs in one pass with a single undo step; faster search and checksum calculation on large files without freezing the window; edited-byte highlighting is kept after inserting or deleting bytes.
+```
+
+**1.0.1 (history)**
 ```
 1.0.1 performance and reliability update
 • Replace All runs in one pass and undoes in one step: large replacements finish instantly instead of taking tens of seconds
@@ -299,6 +328,11 @@ How to test:
 5. Files open read-only; press Ctrl+E to enable editing, type hex digits to change bytes, Ctrl+Z to undo.
 ```
 
+### 1.0.2 補充（可加在上面那段最前面）
+```
+Version 1.0.2 fixes the Go To dialog (Ctrl+G) so that Hexadecimal is selected when it opens. To check: open any file, press Ctrl+G, type 10 and press OK - the cursor moves to offset 0x10. No other behavior changed.
+```
+
 ### Restricted capabilities — runFullTrust（必填，因為 Manifest 宣告了 runFullTrust）
 ```
 qBinEdit is a Win32 desktop application (C++ / Qt 6) packaged as MSIX. The runFullTrust capability is required for every packaged Win32 desktop app so that its executable runs as a full-trust desktop process. qBinEdit uses it only to run its own executable and to read and write files that the user explicitly opens or saves through the standard Windows file dialogs. It installs no drivers or services and makes no network connections.
@@ -309,7 +343,8 @@ qBinEdit is a Win32 desktop application (C++ / Qt 6) packaged as MSIX. The runFu
 ## 8. 送審前檢查清單
 
 - [ ] `identity.json` 已換成 Partner Center 的 Product identity 值，並重新產生 `.msix`
-- [ ] `Version` 第 4 碼為 0，且大於上一次上架的版本
+- [ ] `Version` 第 4 碼為 0，且大於上一次上架的版本（1.0.2.0 > 1.0.1.0）
+- [ ] 已在 Windows 上跑過 `ctest`（`scripts\build_windows.ps1` 或 TESTING.md F 節）與 E-17、E-18
 - [ ] 已用 `run_wack.ps1` 跑過 Windows App Certification Kit，結果 PASS
 - [ ] 中、英文商店頁的 Description 與至少 1 張截圖都已填好
 - [ ] 已填 runFullTrust 的理由與審核說明

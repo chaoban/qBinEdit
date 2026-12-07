@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.2 — 2026-12-03
+
+修正更新 / Bug-fix update.
+
+- 修正「跳至位址」（Ctrl+G）開啟時沒有選取「十六進位」，導致 `1F00` 這類輸入被當成十進位而無效
+  Go To (Ctrl+G) now opens with Hexadecimal selected; hex input such as `1F00` was parsed as decimal
+- 開發：新增模組地圖（`docs/MODULES.md`）、GUI 模組自動測試（`qbe_ui_tests`）與影響範圍工具（`scripts/affected_modules.py`）
+  Development: module map, GUI module tests and a change-impact script
+
+下載 / Download: `qBinEdit-1.0.2-win64-portable.zip`（Windows 10 1809+ x64）
+
 ## 1.0.1 — 2026-11-17
 
 效能與正確性改善 / Performance and correctness update.

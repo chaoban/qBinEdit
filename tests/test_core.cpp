@@ -1,4 +1,4 @@
-// qBinEdit - console unit tests for checksums and firmware formats
+// qBinEdit - console unit tests for the core modules (checksums, search, formats)
 #include "checksums.h"
 #include "formats.h"
 #include "search.h"
@@ -250,13 +250,28 @@ static void testSearch()
 int main(int argc, char **argv)
 {
     QCoreApplication app(argc, argv);
-    testCrc();
-    testCrcSlicing();
-    testComputeAllLarge();
-    testSearch();
-    testIntelHex();
-    testSRecord();
-    testDetect();
+    // Optional module filter (docs/MODULES.md): qbe_tests checksums | search | formats
+    QStringList only;
+    for (int i = 1; i < argc; ++i)
+        only << QString::fromLocal8Bit(argv[i]);
+    auto want = [&only](const char *m) {
+        if (!only.isEmpty() && !only.contains(QLatin1String(m)))
+            return false;
+        std::printf("--- %s\n", m);
+        return true;
+    };
+    if (want("checksums")) {
+        testCrc();
+        testCrcSlicing();
+        testComputeAllLarge();
+    }
+    if (want("search"))
+        testSearch();
+    if (want("formats")) {
+        testIntelHex();
+        testSRecord();
+        testDetect();
+    }
     std::printf("\n%s (%d failure%s)\n", g_fail ? "FAILED" : "ALL PASSED", g_fail, g_fail == 1 ? "" : "s");
     return g_fail ? 1 : 0;
 }
